@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Juego de la Rachita</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@800&display=swap');
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #FF8F00;
+            font-family: 'Poppins', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #fondo-animado {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 200%;
+            height: 100%;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><path d="M0 25 C 25 10, 75 40, 100 25 L 100 35 C 75 50, 25 20, 0 35 Z" fill="white" opacity="0.1"/><path d="M0 75 C 25 60, 75 90, 100 75 L 100 85 C 75 100, 25 70, 0 85 Z" fill="white" opacity="0.1"/></svg>');
+            background-size: 100px 100px;
+            animation: moverFondo 8s linear infinite;
+            z-index: 1;
+        }
+
+        @keyframes moverFondo {
+            from { transform: translateX(0); }
+            to { transform: translateX(-50%); }
+        }
+
+        #racha {
+            position: absolute;
+            width: 120px;
+            height: auto;
+            cursor: grab;
+            z-index: 10;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            -webkit-touch-callout: none;
+            -webkit-user-drag: none;
+            touch-action: none;
+        }
+
+        #racha:active {
+            cursor: grabbing;
+        }
+
+        #popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        #popup.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #popup-contenido {
+            background: linear-gradient(135deg, #FF4500, #FF0050);
+            padding: 40px;
+            border-radius: 25px;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            max-width: 80%;
+        }
+
+        #mensaje {
+            color: white;
+            font-size: 3rem;
+            font-weight: 800;
+            margin: 0;
+            letter-spacing: -1px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        #btn-cerrar {
+            position: absolute;
+            top: -15px;
+            right: -15px;
+            width: 40px;
+            height: 40px;
+            background-color: white;
+            color: #FF0050;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transition: transform 0.2s ease;
+        }
+
+        #btn-cerrar:hover {
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="fondo-animado"></div>
+
+    <img src="https://kloezklo2-collab.github.io/rachita/IMG_20260420_133114.png" id="racha" alt="Rachita">
+
+    <div id="popup">
+        <div id="popup-contenido">
+            <div id="btn-cerrar" onclick="cerrarPopup()">X</div>
+            <p id="mensaje">¡ACTIVA LA RACHA! 🔥📱</p>
+        </div>
+    </div>
+
+    <script>
+        const racha = document.getElementById('racha');
+        const popup = document.getElementById('popup');
+        
+        let isDragging = false;
+        let startX, startY;
+        let initialX, initialY;
+        let pressTimer;
+
+        function dragStart(e) {
+            if (e.type === "contextmenu") {
+                e.preventDefault();
+                return;
+            }
+
+            isDragging = false;
+            pressTimer = window.setTimeout(() => {
+                isDragging = true;
+            }, 150); 
+
+            if (e.type === "touchstart") {
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+            } else {
+                startX = e.clientX;
+                startY = e.clientY;
+            }
+
+            initialX = racha.offsetLeft;
+            initialY = racha.offsetTop;
+
+            document.addEventListener('mousemove', dragMove);
+            document.addEventListener('mouseup', dragEnd);
+            document.addEventListener('touchmove', dragMove, { passive: false });
+            document.addEventListener('touchend', dragEnd);
+        }
+
+        function dragMove(e) {
+            window.clearTimeout(pressTimer);
+            isDragging = true; 
+            
+            e.preventDefault();
+
+            let currentX, currentY;
+            if (e.type === "touchmove") {
+                currentX = e.touches[0].clientX;
+                currentY = e.touches[0].clientY;
+            } else {
+                currentX = e.clientX;
+                currentY = e.clientY;
+            }
+
+            let dx = currentX - startX;
+            let dy = currentY - startY;
+
+            racha.style.left = (initialX + dx) + 'px';
+            racha.style.top = (initialY + dy) + 'px';
+            racha.style.transform = 'translate(-50%, -50%)';
+        }
+
+        function dragEnd(e) {
+            window.clearTimeout(pressTimer);
+
+            if (!isDragging) {
+                mostrarPopup();
+            }
+
+            isDragging = false;
+
+            document.removeEventListener('mousemove', dragMove);
+            document.removeEventListener('mouseup', dragEnd);
+            document.removeEventListener('touchmove', dragMove);
+            document.removeEventListener('touchend', dragEnd);
+        }
+
+        function mostrarPopup() {
+            popup.classList.add('show');
+            if (navigator.vibrate) {
+                navigator.vibrate(200);
+            }
+        }
+
+        function cerrarPopup() {
+            popup.classList.remove('show');
+        }
+
+        racha.addEventListener('mousedown', dragStart);
+        racha.addEventListener('touchstart', dragStart, { passive: false });
+        
+        racha.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>
